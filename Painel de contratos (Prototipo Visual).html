@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Contratos e Relações Financeiras</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb; /* Blue-600 */
+            --primary-hover: #1d4ed8; /* Blue-700 */
+            --background-color: #f8fafc; /* Slate-50 */
+            --sidebar-bg: #ffffff;
+            --border-color: #e2e8f0; /* Slate-200 */
+            --text-primary: #1e293b; /* Slate-800 */
+            --text-secondary: #64748b; /* Slate-500 */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-primary);
+        }
+        .brand-logo { font-weight: 800; letter-spacing: -0.05em; }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 2px 0 rgba(0,0,0,0.03), 0 1px 6px -1px rgba(0,0,0,0.03), 0 2px 4px 0 rgba(0,0,0,0.03);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid var(--border-color);
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -2px rgba(0,0,0,0.05);
+        }
+        .edition-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        .edition-btn { 
+            background-color: #f1f5f9; /* Slate-100 */
+            color: #475569; /* Slate-600 */
+            transition: background-color 0.2s;
+        }
+        .edition-btn:hover:not(.active) {
+            background-color: #e2e8f0; /* Slate-200 */
+        }
+        .table-zebra tbody tr:nth-child(even) { background-color: #fdfdfd; }
+        #sidebar { transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .sidebar-closed { margin-left: -320px; }
+
+        #details-modal.visible { display: flex; }
+        #modal-content { transition: opacity 0.3s ease, transform 0.3s ease; }
+        #details-modal.visible #modal-content { opacity: 1; transform: scale(1); }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="w-full h-full">
+        <!-- Página Inicial - Capa -->
+        <div id="home-screen" class="p-4 sm:p-8 flex items-center justify-center min-h-screen bg-gray-900" style="background: linear-gradient(135deg, #111827 0%, #3730a3 100%);">
+            <div class="w-full max-w-5xl text-white text-center">
+                 <h1 class="brand-logo leading-none text-6xl md:text-8xl">TRILHAS DE FUTURO</h1>
+                 <p class="font-semibold text-xl md:text-2xl mt-4 opacity-80">Painel de Contratos e Relações Financeiras</p>
+                 <div class="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
+                     <button onclick="handleAccess()" class="w-full max-w-xs bg-white hover:bg-gray-200 text-gray-900 font-bold py-3 px-8 rounded-lg shadow-lg flex items-center justify-center transition-transform transform hover:scale-105">
+                         Acesse o painel
+                         <i data-lucide="arrow-right" class="ml-2 w-5 h-5"></i>
+                     </button>
+                     <button onclick="window.open('about:blank', '_blank')" class="w-full max-w-xs bg-white/10 hover:bg-white/20 text-white font-bold py-3 px-8 rounded-lg shadow-lg flex items-center justify-center transition-transform transform hover:scale-105 backdrop-blur-sm">
+                         Manual de Utilização
+                         <i data-lucide="book-open" class="ml-2 w-5 h-5"></i>
+                     </button>
+                 </div>
+                 <div class="mt-20 pt-4 flex items-center justify-center gap-6">
+                      <span class="text-sm opacity-50">Trilhas de Futuro 2025</span>
+                      <img src="https://placehold.co/150x40/ffffff/1a202c?text=MINAS+GERAIS" alt="Logo Minas Gerais" class="h-8 opacity-70">
+                 </div>
+            </div>
+        </div>
+
+        <!-- Interação Inicial - Acesso Negado -->
+        <div id="access-denied-screen" class="hidden p-4 sm:p-8 flex items-center justify-center min-h-screen">
+             <div class="w-full max-w-lg bg-white p-8 sm:p-12 rounded-2xl shadow-lg text-center">
+                <div class="flex flex-col items-center">
+                    <div class="text-red-500 mb-4 p-4 bg-red-100 rounded-full">
+                        <i data-lucide="shield-alert" class="w-12 h-12"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-gray-800">Acesso Negado</h2>
+                    <p class="text-gray-600 mt-2 max-w-sm">Seu usuário não tem permissão para visualizar este painel. Por favor, verifique o e-mail utilizado ou entre em contato com o suporte.</p>
+                    <a href="mailto:sb.comitegestor.trilhasdefuturo@educacao.mg.gov.br" class="mt-6 font-medium text-sm text-indigo-600 hover:underline">sb.comitegestor.trilhasdefuturo@educacao.mg.gov.br</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Página Principal - Painel de Contratos -->
+        <div id="dashboard-screen" class="hidden w-full min-h-screen">
+            <div class="flex h-screen">
+                <!-- Sidebar -->
+                <aside id="sidebar" class="w-80 bg-white text-gray-800 flex flex-col fixed inset-y-0 left-0 z-30 border-r border-gray-200">
+                    <div class="flex items-center justify-between p-4 border-b border-gray-200 h-20">
+                        <h1 onclick="showScreen('home-screen')" class="brand-logo text-2xl leading-none cursor-pointer text-gray-800">TRILHAS<br>DE FUTURO</h1>
+                        <button onclick="toggleSidebar()" class="p-2 rounded-md hover:bg-gray-100 md:hidden">
+                            <i data-lucide="x" class="text-gray-600"></i>
+                        </button>
+                    </div>
+                    <div class="p-6 flex-grow overflow-y-auto">
+                        <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Edições</h2>
+                        <div id="edition-buttons" class="grid grid-cols-3 gap-2 mb-6">
+                            <button onclick="selectEdition(this, null)" class="edition-btn p-2 text-sm font-semibold rounded-md active col-span-3">Todas</button>
+                            <button onclick="selectEdition(this, 1)" class="edition-btn p-2 text-sm font-semibold rounded-md">1ª</button>
+                            <button onclick="selectEdition(this, 2)" class="edition-btn p-2 text-sm font-semibold rounded-md">2ª</button>
+                            <button onclick="selectEdition(this, 3)" class="edition-btn p-2 text-sm font-semibold rounded-md">3ª</button>
+                            <button onclick="selectEdition(this, 4)" class="edition-btn p-2 text-sm font-semibold rounded-md">4ª</button>
+                            <button onclick="selectEdition(this, 5)" class="edition-btn p-2 text-sm font-semibold rounded-md">5ª</button>
+                        </div>
+                        <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-4">Filtros</h2>
+                        <div class="space-y-4">
+                            <input type="text" id="filter-nome-fantasia" placeholder="Nome Fantasia" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" id="filter-razao-social" placeholder="Razão Social" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" id="filter-contrato" placeholder="Nº do Contrato" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <select id="filter-situacao" class="form-select w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Situação</option> <option>Ativa</option> <option>Finalizada</option> <option>Não Iniciada</option>
+                            </select>
+                            <input type="text" id="filter-sre" placeholder="SRE" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" id="filter-cnpj" placeholder="CNPJ" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <input type="text" id="filter-curso" placeholder="Curso Técnico" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="filter-data-inicio" class="block text-xs font-medium text-gray-500 mb-1">Início Vigência</label>
+                                    <input type="date" id="filter-data-inicio" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div>
+                                    <label for="filter-data-fim" class="block text-xs font-medium text-gray-500 mb-1">Fim Vigência</label>
+                                    <input type="date" id="filter-data-fim" class="form-input w-full bg-gray-50 border-gray-300 text-gray-700 rounded-md text-sm focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                     <div class="p-6 border-t border-gray-200">
+                        <button onclick="applyFilters()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-lg flex items-center justify-center transition">
+                            <i data-lucide="search" class="w-4 h-4 mr-2"></i> Aplicar Filtros
+                        </button>
+                    </div>
+                </aside>
+
+                <main class="flex-1 md:ml-80">
+                    <div class="p-4 sm:p-6 lg:p-8">
+                        <header class="flex items-center justify-between mb-8 h-12">
+                             <button onclick="toggleSidebar()" class="p-2 rounded-md hover:bg-gray-200 md:hidden">
+                                <i data-lucide="menu"></i>
+                            </button>
+                            <h1 class="text-2xl font-bold text-gray-800">Dashboard Financeiro</h1>
+                            <div class="flex items-center space-x-4">
+                               <p class="hidden sm:block text-sm text-gray-500">Última atualização: <span id="last-update"></span></p>
+                               <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                                   <i data-lucide="user" class="text-gray-500"></i>
+                               </div>
+                            </div>
+                        </header>
+
+                        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 mb-8">
+                            <div class="card p-5"><h3 class="font-semibold text-gray-500 text-sm mb-1">Contratos</h3><p id="card-contratos" class="text-3xl font-bold text-gray-800">0</p></div>
+                            <div class="card p-5"><h3 class="font-semibold text-gray-500 text-sm mb-1">Escolas</h3><p id="card-escolas" class="text-3xl font-bold text-gray-800">0</p></div>
+                            <div class="card p-5"><h3 class="font-semibold text-gray-500 text-sm mb-1">Cursos</h3><p id="card-cursos" class="text-3xl font-bold text-gray-800">0</p></div>
+                            <div class="card p-5 col-span-2 md:col-span-1 lg:col-span-1"><h3 class="font-semibold text-gray-500 text-sm mb-1">SREs</h3><p id="card-sres" class="text-3xl font-bold text-gray-800">0</p></div>
+                            <div class="card p-5 col-span-2 md:col-span-2 lg:col-span-1"><h3 class="font-semibold text-gray-500 text-sm mb-1">Valor Total</h3><p id="card-valor-contratos" class="text-3xl font-bold text-gray-800">R$ 0</p></div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                            <div class="lg:col-span-2 card p-6">
+                                <h3 class="text-xl font-semibold mb-4 text-gray-700">Visão Geral dos Contratos</h3>
+                                <div class="overflow-x-auto max-h-[32rem]">
+                                    <table class="min-w-full divide-y divide-gray-200 table-zebra">
+                                        <thead class="bg-gray-50 sticky top-0 z-10">
+                                            <tr>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contrato</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome Fantasia</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Curso</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="main-tbody" class="bg-white divide-y divide-gray-200"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="card p-6">
+                                 <h3 class="text-xl font-semibold mb-4 text-gray-700">Contratos por SRE</h3>
+                                 <div class="h-80 w-full flex items-center justify-center">
+                                    <canvas id="sre-chart"></canvas>
+                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes -->
+    <div id="details-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 z-50 items-center justify-center p-4">
+        <div id="modal-content" class="bg-white rounded-lg shadow-xl w-full max-w-2xl transform transition-all opacity-0 scale-95">
+            <div class="flex items-center justify-between p-5 border-b border-gray-200">
+                <h3 class="text-xl font-semibold text-gray-800">Detalhes do Contrato</h3>
+                <button onclick="hideDetailsModal()" class="p-2 rounded-full hover:bg-gray-100 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5 text-gray-600"></i>
+                </button>
+            </div>
+            <div id="modal-body" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5 text-sm">
+                <!-- Conteúdo dinâmico aqui -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        lucide.createIcons();
+        let sreChartInstance = null;
+        // --- MOCK DATA ---
+        const sres = ['Metropolitana A', 'Metropolitana B', 'Vale do Aço', 'Zona da Mata', 'Sul de Minas', 'Triângulo Mineiro', 'Norte de Minas'];
+        const cursos = ['Desenvolvimento de Sistemas', 'Redes de Computadores', 'Mecatrônica', 'Enfermagem', 'Administração', 'Eletrotécnica', 'Segurança do Trabalho'];
+        const situacoes = ['Ativa', 'Finalizada', 'Não Iniciada'];
+        const empresas = [ { razao: 'ESCOLA TECNICA BRASILEIRA LTDA', fantasia: 'ETB' }, { razao: 'INSTITUTO DE EDUCACAO PROFISSIONAL S.A.', fantasia: 'IEP' }, { razao: 'CENTRO DE ENSINO AVANCADO ME', fantasia: 'CEA' }, { razao: 'COLEGIO TECNICO FUTURO CERTO LTDA', fantasia: 'FUTURO CERTO' }, { razao: 'APRENDER MAIS EDUCACAO PROFISSIONAL S.A.', fantasia: 'APRENDER+' }];
+        let fullData = [];
+        for (let i = 1; i <= 75; i++) {
+            const empresa = empresas[i % empresas.length];
+            const valorAluno = 1000 + Math.floor(Math.random() * 500);
+            const totalContrato = (valorAluno * (20 + Math.floor(Math.random() * 30))) * 1.5;
+            const startDate = new Date(2025, Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1);
+            const endDate = new Date(startDate);
+            endDate.setMonth(startDate.getMonth() + 6 + Math.floor(Math.random() * 12));
+            fullData.push({ 
+                id: i, sre: sres[i % sres.length], 
+                cnpj: `${Math.floor(10+Math.random()*89)}.${Math.floor(100+Math.random()*899)}.${Math.floor(100+Math.random()*899)}/0001-${Math.floor(10+Math.random()*89)}`, 
+                razaoSocial: empresa.razao, 
+                nomeFantasia: empresa.fantasia, 
+                curso: cursos[i % cursos.length], 
+                contrato: `CT-2025-${String(i).padStart(3,'0')}`, 
+                situacao: situacoes[i % situacoes.length], 
+                edicao: (i % 5) + 1, 
+                totalContrato,
+                dataInicio: startDate.toISOString().split('T')[0],
+                dataFim: endDate.toISOString().split('T')[0]
+            });
+        }
+        
+        // --- GLOBAL STATE ---
+        let currentFilters = { edicao: null };
+        const screens = ['home-screen', 'access-denied-screen', 'dashboard-screen'];
+        
+        // --- FUNCTIONS ---
+        function showScreen(screenId) {
+            screens.forEach(id => { document.getElementById(id).style.display = (id === screenId) ? 'flex' : 'none'; });
+            if(screenId === 'dashboard-screen') document.getElementById('dashboard-screen').style.display = 'block';
+        }
+        function formatCurrency(value) { return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+        function formatDate(dateString) { const [year, month, day] = dateString.split('-'); return `${day}/${month}/${year}`; }
+        function formatBigNumber(num) {
+            if (num >= 1e6) return `R$ ${(num / 1e6).toFixed(1)}M`;
+            if (num >= 1e3) return `R$ ${(num / 1e3).toFixed(0)}k`;
+            return `R$ ${num}`;
+        }
+
+        function renderMainTable(data) {
+            const tbody = document.getElementById('main-tbody');
+            tbody.innerHTML = data.length === 0 ? '<tr><td colspan="4" class="text-center py-8 text-gray-500">Nenhum resultado encontrado.</td></tr>' : data.map(item => `
+                <tr onclick="showDetailsModal(${item.id})" class="hover:bg-blue-50 transition-colors cursor-pointer text-sm">
+                    <td class="px-6 py-3 whitespace-nowrap font-medium text-gray-900">${item.contrato}</td>
+                    <td class="px-6 py-3 whitespace-nowrap text-gray-800">${item.nomeFantasia}</td>
+                    <td class="px-6 py-3 whitespace-nowrap text-gray-600">${item.curso}</td>
+                    <td class="px-6 py-3 whitespace-nowrap font-semibold text-gray-800">${formatCurrency(item.totalContrato)}</td>
+                </tr>
+            `).join('');
+        }
+        
+        function renderSREChart(data) {
+            const ctx = document.getElementById('sre-chart').getContext('2d');
+            const sreCounts = data.reduce((acc, item) => { acc[item.sre] = (acc[item.sre] || 0) + 1; return acc; }, {});
+            const labels = Object.keys(sreCounts);
+            const values = Object.values(sreCounts);
+            if (sreChartInstance) sreChartInstance.destroy();
+            sreChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels, datasets: [{ data: values, backgroundColor: ['#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe', '#eff6ff'], borderColor: '#fff', borderWidth: 2 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'bottom', labels: { padding: 15, boxWidth: 12, font: { size: 11 } } } } }
+            });
+        }
+
+        function updateCards(data) {
+            document.getElementById('card-contratos').textContent = data.length.toLocaleString('pt-BR');
+            document.getElementById('card-escolas').textContent = new Set(data.map(item => item.razaoSocial)).size.toLocaleString('pt-BR');
+            document.getElementById('card-cursos').textContent = new Set(data.map(item => item.curso)).size.toLocaleString('pt-BR');
+            document.getElementById('card-sres').textContent = new Set(data.map(item => item.sre)).size.toLocaleString('pt-BR');
+            document.getElementById('card-valor-contratos').textContent = formatBigNumber(data.reduce((s, i) => s + i.totalContrato, 0));
+        }
+
+        function applyFilters() {
+            const filters = {
+                nomeFantasia: document.getElementById('filter-nome-fantasia').value.toLowerCase(),
+                razaoSocial: document.getElementById('filter-razao-social').value.toLowerCase(),
+                contrato: document.getElementById('filter-contrato').value.toLowerCase(),
+                situacao: document.getElementById('filter-situacao').value,
+                sre: document.getElementById('filter-sre').value.toLowerCase(),
+                cnpj: document.getElementById('filter-cnpj').value,
+                curso: document.getElementById('filter-curso').value.toLowerCase(),
+                dataInicio: document.getElementById('filter-data-inicio').value,
+                dataFim: document.getElementById('filter-data-fim').value
+            };
+            const filteredData = fullData.filter(item => 
+                (currentFilters.edicao ? item.edicao === currentFilters.edicao : true) &&
+                item.nomeFantasia.toLowerCase().includes(filters.nomeFantasia) && item.razaoSocial.toLowerCase().includes(filters.razaoSocial) &&
+                item.contrato.toLowerCase().includes(filters.contrato) && (filters.situacao ? item.situacao === filters.situacao : true) &&
+                item.sre.toLowerCase().includes(filters.sre) && item.cnpj.includes(filters.cnpj) && item.curso.toLowerCase().includes(filters.curso) &&
+                (filters.dataInicio ? item.dataInicio >= filters.dataInicio : true) && (filters.dataFim ? item.dataFim <= filters.dataFim : true)
+            );
+            renderMainTable(filteredData);
+            renderSREChart(filteredData);
+            updateCards(filteredData);
+        }
+
+        function selectEdition(btn, edition) {
+            currentFilters.edicao = edition;
+            document.querySelectorAll('#edition-buttons .edition-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function handleAccess() {
+            if (Math.random() < 0.98) { showScreen('dashboard-screen'); updateLastUpdatedTime(); applyFilters(); } 
+            else { showScreen('access-denied-screen'); }
+        }
+        
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('sidebar-closed'); }
+        function updateLastUpdatedTime() { document.getElementById('last-update').textContent = new Date().toLocaleDateString('pt-BR'); }
+        
+        function showDetailsModal(id) {
+            const item = fullData.find(d => d.id === id);
+            if (!item) return;
+            const modalBody = document.getElementById('modal-body');
+            modalBody.innerHTML = `
+                <div><p class="font-semibold text-gray-500">Nº do Contrato</p><p class="text-gray-800 font-medium">${item.contrato}</p></div>
+                <div><p class="font-semibold text-gray-500">Edição</p><p class="text-gray-800 font-medium">${item.edicao}ª Edição</p></div>
+                <div><p class="font-semibold text-gray-500">Nome Fantasia</p><p class="text-gray-800 font-medium">${item.nomeFantasia}</p></div>
+                <div><p class="font-semibold text-gray-500">Razão Social</p><p class="text-gray-800 font-medium">${item.razaoSocial}</p></div>
+                <div><p class="font-semibold text-gray-500">CNPJ</p><p class="text-gray-800 font-medium">${item.cnpj}</p></div>
+                <div><p class="font-semibold text-gray-500">SRE</p><p class="text-gray-800 font-medium">${item.sre}</p></div>
+                <div class="md:col-span-2"><p class="font-semibold text-gray-500">Curso Técnico</p><p class="text-gray-800 font-medium">${item.curso}</p></div>
+                <div><p class="font-semibold text-gray-500">Início Vigência</p><p class="text-gray-800 font-medium">${formatDate(item.dataInicio)}</p></div>
+                <div><p class="font-semibold text-gray-500">Fim Vigência</p><p class="text-gray-800 font-medium">${formatDate(item.dataFim)}</p></div>
+                <div><p class="font-semibold text-gray-500">Situação</p><p class="text-gray-800 font-medium">${item.situacao}</p></div>
+                <div class="md:col-span-2"><p class="font-semibold text-gray-500">Valor Total do Contrato</p><p class="text-lg text-green-600 font-bold">${formatCurrency(item.totalContrato)}</p></div>
+            `;
+            const modal = document.getElementById('details-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('visible');
+        }
+
+        function hideDetailsModal() {
+            const modal = document.getElementById('details-modal');
+            modal.querySelector('#modal-content').style.opacity = 0;
+            modal.querySelector('#modal-content').style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('visible');
+                modal.querySelector('#modal-content').style.opacity = '';
+                modal.querySelector('#modal-content').style.transform = '';
+            }, 300);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => { showScreen('home-screen'); });
+    </script>
+</body>
+</html>
